@@ -15,8 +15,10 @@ jobs:
   preview:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    # Preserve upstream demo canonical metadata for offline testing only.
+    # No deploy, indexing submission, or production requests are performed.
     env:
-      SITE_URL: https://preview.invalid
+      SITE_URL: https://anvil.wiki
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -33,7 +35,7 @@ jobs:
       - name: Run upstream quality gates and build
         uses: ./.github/actions/gates
         with:
-          site-url: https://preview.invalid
+          site-url: https://anvil.wiki
       - name: Verify and inventory build
         run: |
           set -euo pipefail
@@ -42,7 +44,7 @@ jobs:
           test -s dist/zh/landing/index.html
           find dist -type f -name '*.html' | sort > evidence/html-pages.txt
           printf 'Commit: %s\nHTML pages: %s\n' "$GITHUB_SHA" "$(wc -l < evidence/html-pages.txt)" | tee evidence/build-summary.txt
-          python3 -m http.server 4321 --bind 127.0.0.1 --directory dist > evidence/preview.log 2>&1 &
+          nohup python3 -m http.server 4321 --bind 127.0.0.1 --directory dist > evidence/preview.log 2>&1 < /dev/null &
           echo $! > "$RUNNER_TEMP/anvil-preview.pid"
           curl --retry 10 --retry-connrefused --retry-delay 1 --fail --silent http://127.0.0.1:4321/demo/ > /dev/null
       - name: Install isolated browser test dependency
