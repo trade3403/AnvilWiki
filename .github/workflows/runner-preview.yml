@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   preview:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     # Preserve upstream demo canonical metadata for offline testing only.
     # No deploy, indexing submission, or production requests are performed.
@@ -47,6 +47,13 @@ jobs:
           nohup python3 -m http.server 4321 --bind 127.0.0.1 --directory dist > evidence/preview.log 2>&1 < /dev/null &
           echo $! > "$RUNNER_TEMP/anvil-preview.pid"
           curl --retry 10 --retry-connrefused --retry-delay 1 --fail --silent http://127.0.0.1:4321/demo/ > /dev/null
+      - name: Upload static website
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: anvilwiki-static-preview
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
       - name: Install isolated browser test dependency
         run: |
           npm install --prefix "$RUNNER_TEMP/anvil-browser" --no-audit --no-fund playwright@1.51.1
@@ -81,13 +88,6 @@ jobs:
             fs.writeFileSync('evidence/browser-report.json',JSON.stringify(result,null,2));
           })().catch(error=>{console.error(error);process.exitCode=1});
           NODE
-      - name: Upload static website
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: anvilwiki-static-preview
-          path: dist/
-          if-no-files-found: error
-          retention-days: 7
       - name: Upload preview evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
